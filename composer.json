@@ -1,0 +1,17 @@
+{
+    "name": "meraki/schema-spec",
+    "description": "The JSON document format of meraki/schema, defined as JSON Schema and shared by every implementation.",
+    "type": "library",
+    "keywords": [
+        "schema",
+        "json-schema",
+        "forms",
+        "specification"
+    ],
+    "homepage": "https://github.com/merakiframework/schema-spec",
+    "license": "MIT",
+    "support": {
+        "issues": "https://github.com/merakiframework/schema-spec/issues",
+        "source": "https://github.com/merakiframework/schema-spec"
+    }
+}

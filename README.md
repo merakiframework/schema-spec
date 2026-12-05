@@ -44,6 +44,20 @@ complete it:
 - **Rebuild through configuration.** A field is built and configured the way code would build
   it, so a document cannot describe a field that code could not.
 
+## Using it
+
+From PHP, it installs as a package, and the definition is a file in it:
+
+```
+composer require --dev meraki/schema-spec
+```
+
+```php
+$definition = \Composer\InstalledVersions::getInstallPath('meraki/schema-spec') . '/v1.json';
+```
+
+Anything else can read `v1.json` straight from this repository, or from the URL a document names.
+
 ## Versions
 
 `v1.json` does not change once published. A change a v1 reader would reject is a new file,
@@ -53,3 +67,7 @@ complete it:
 
 Field types are kebab-cased (`credit-card`, `date-time`); conditions are snake-cased (`not_equals`,
 `is_empty`). Both are the spellings meraki/schema published first.
+
+## Licence
+
+MIT — see [LICENSE](LICENSE).
