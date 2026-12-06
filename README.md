@@ -87,7 +87,8 @@ already worked out by an implementation that can validate:
             "shape": "passed",
             "constraints": [{"name": "minLength", "status": "failed", "bound": 8}],
             "messages": ["Choose a passphrase of at least 8 characters."],
-            "alteredByRule": false
+            "alteredByRule": false,
+            "strength": null
         }
     ]
 }
@@ -103,6 +104,13 @@ already worked out by an implementation that can validate:
   each constraint for a UI that prefers its own wording.
 - **No secrets.** A password's `given` is always `null`; a card's number and security code are left
   out. A resolution can be logged or cached without becoming a place secrets live.
+- **A password's strength, as a tier.** A password's entry adds `strength`: the most demanding of
+  the definition's `minStrength` tiers its secret reached, from `weak` to `cryptographic`, for a
+  strength meter. `null` when there is no tier to report — nothing was measured, or the secret fell
+  below `weak`; the `shape` tells which. The tier rather than a number, because an estimator's
+  number is its own scale and another implementation could not reproduce it.
+- **Field-specific extras are tied to their type.** A collection's entry adds `items`, a password's
+  adds `strength`, and no other entry may carry either.
 - **The definition is named, not repeated.** `fingerprint` is `sha256:` and the hex SHA-256 of the
   definition document in [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785) canonical form (keys
   sorted by UTF-16 code units, no whitespace, numbers as ECMAScript writes them). A UI that stored

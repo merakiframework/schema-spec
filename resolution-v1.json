@@ -182,7 +182,7 @@
     },
     "entry": {
       "type": "object",
-      "description": "One field's outcome. A collection's entry adds its rows under 'items'; no other field's does.",
+      "description": "One field's outcome. A collection's entry adds its rows under 'items', and a password's the tier its secret reached under 'strength'; no other field's adds either.",
       "required": [
         "field",
         "given",
@@ -230,31 +230,63 @@
             "$ref": "#/$defs/item"
           },
           "description": "A collection's rows, in the order they arrived."
+        },
+        "strength": {
+          "$ref": "#/$defs/strength"
         }
       },
-      "if": {
-        "properties": {
-          "field": {
+      "allOf": [
+        {
+          "if": {
             "properties": {
-              "type": {
-                "const": "collection"
+              "field": {
+                "properties": {
+                  "type": {
+                    "const": "collection"
+                  }
+                }
               }
+            }
+          },
+          "then": {
+            "required": [
+              "items"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "items"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field": {
+                "properties": {
+                  "type": {
+                    "const": "password"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "strength"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "strength"
+              ]
             }
           }
         }
-      },
-      "then": {
-        "required": [
-          "items"
-        ]
-      },
-      "else": {
-        "not": {
-          "required": [
-            "items"
-          ]
-        }
-      }
+      ]
     },
     "item": {
       "type": "object",
@@ -280,6 +312,17 @@
           }
         }
       }
+    },
+    "strength": {
+      "description": "The most demanding strength tier a password's secret reached, by the thresholds of the definition format's minStrength tiers, weakest first. Null when there is no tier to report: nothing was measured (the shape is then not 'passed'), or the secret fell below the weakest tier. Never the secret, and never the estimator's own number, which another implementation could not reproduce.",
+      "enum": [
+        "weak",
+        "moderate",
+        "strong",
+        "paranoid",
+        "cryptographic",
+        null
+      ]
     }
   }
 }
