@@ -1,0 +1,285 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/merakiframework/schema-spec/main/resolution-v1.json",
+  "title": "Meraki schema resolution document, version 1",
+  "description": "What a schema made of one request, written for a UI in any language to draw a form from: each field as the rules left it, what was given, every verdict with the limit it applied, and the messages already worded. A UI reads this and nothing else; it never applies a rule, knows a baseline or reads a language pack. The blank form is the same document with every field and constraint pending. Nothing reads a resolution back into a schema.",
+  "type": "object",
+  "required": [
+    "$schema",
+    "definition",
+    "locale",
+    "evaluatedAt",
+    "status",
+    "fields"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "const": "https://raw.githubusercontent.com/merakiframework/schema-spec/main/resolution-v1.json",
+      "description": "The edition of the format, named by this definition."
+    },
+    "definition": {
+      "type": "object",
+      "description": "The definition this was judged against, named rather than repeated.",
+      "required": [
+        "name",
+        "timeZone",
+        "fingerprint"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "$ref": "v1.json#/$defs/name"
+        },
+        "timeZone": {
+          "$ref": "v1.json#/properties/timeZone"
+        },
+        "fingerprint": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "description": "'sha256:' and the lower-case hex SHA-256 of the definition document in RFC 8785 (JSON Canonicalization Scheme) form: keys sorted by UTF-16 code units, no whitespace, numbers as ECMAScript writes them. Any language can work it out from a stored definition and compare."
+        }
+      }
+    },
+    "locale": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "description": "The BCP 47 tag of the language every message is written in, as the implementation resolved it \u2014 'en' for a request asking for 'en-AU' that only English could answer. Null when nothing was worded, in which case every messages value is empty."
+    },
+    "evaluatedAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+      "description": "The instant the request was judged at, in RFC 3339, in UTC, always with seconds."
+    },
+    "status": {
+      "$ref": "#/$defs/status"
+    },
+    "fields": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/entry"
+      }
+    }
+  },
+  "$defs": {
+    "status": {
+      "enum": [
+        "passed",
+        "pending",
+        "skipped",
+        "failed"
+      ],
+      "description": "A verdict. 'pending' means not judged yet: a form drawn before anything was submitted. A whole result or a field is pending if anything in it is, else failed if anything failed, else skipped if everything was, else passed."
+    },
+    "shape": {
+      "enum": [
+        "passed",
+        "pending",
+        "skipped",
+        "missing",
+        "unreadable"
+      ],
+      "description": "Whether the value could be read as the field's kind of thing at all \u2014 the gate the constraints sit behind. 'missing': nothing arrived for a field that required something. 'unreadable': something arrived that could not be read. 'skipped': nothing arrived and that was acceptable."
+    },
+    "source": {
+      "enum": [
+        "submitted",
+        "prefilled",
+        "default",
+        "none"
+      ],
+      "description": "Where the judged value came from: the request, a value looked up for this user, the field's own default, or nowhere."
+    },
+    "constraint": {
+      "type": "object",
+      "description": "One check and its verdict. Every constraint a field applies is listed, pending ones included, so a UI takes its limits from here \u2014 baselines too, which a definition document never carries.",
+      "required": [
+        "name",
+        "status"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What was checked, as a language pack keys it: 'minLength', 'available'."
+        },
+        "status": {
+          "$ref": "#/$defs/status"
+        },
+        "part": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The part of a structured value this concerns, by the name input arrives under: 'postal_code'. Absent when it concerns the whole value."
+        },
+        "bound": {
+          "description": "The limit that applied, ready to put in a message. Absent when there is none.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": [
+                  "string",
+                  "number"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "messages": {
+      "description": "What to tell somebody, already worded in the document's locale. Only failures have anything to say. A field made of named parts groups its sentences by part; any other field gives a list. The field decides the shape, never what happened to fail.",
+      "oneOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "whole",
+            "parts"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "whole": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "About the value as a whole."
+            },
+            "parts": {
+              "type": "object",
+              "description": "About each part with something wrong with it, keyed by part name. Parts with nothing to say are absent.",
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "entry": {
+      "type": "object",
+      "description": "One field's outcome. A collection's entry adds its rows under 'items'; no other field's does.",
+      "required": [
+        "field",
+        "given",
+        "source",
+        "status",
+        "shape",
+        "constraints",
+        "messages",
+        "alteredByRule"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "$ref": "v1.json#/$defs/field",
+          "description": "The field as the rules left it for this request, in the definition format. Draw this, not the stored definition's copy."
+        },
+        "given": {
+          "description": "What arrived \u2014 submitted or prefilled \u2014 to show again in the input. Null when nothing did; the field's own defaultValue then applies if source is 'default'. Secrets are never written: a password's is always null, and a card's number and security code are left out. Whatever cannot be told apart from a secret is null."
+        },
+        "source": {
+          "$ref": "#/$defs/source"
+        },
+        "status": {
+          "$ref": "#/$defs/status"
+        },
+        "shape": {
+          "$ref": "#/$defs/shape"
+        },
+        "constraints": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/constraint"
+          }
+        },
+        "messages": {
+          "$ref": "#/$defs/messages"
+        },
+        "alteredByRule": {
+          "type": "boolean",
+          "description": "Whether a rule changed this field on this request, rather than its author writing it that way."
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/item"
+          },
+          "description": "A collection's rows, in the order they arrived."
+        }
+      },
+      "if": {
+        "properties": {
+          "field": {
+            "properties": {
+              "type": {
+                "const": "collection"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "items"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "items"
+          ]
+        }
+      }
+    },
+    "item": {
+      "type": "object",
+      "description": "One row of a collection: the name it arrived under, and an entry per template field as the row's own rules left it.",
+      "required": [
+        "key",
+        "status",
+        "fields"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "$ref": "#/$defs/status"
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/entry"
+          }
+        }
+      }
+    }
+  }
+}

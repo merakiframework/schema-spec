@@ -1,11 +1,16 @@
 # schema-spec
 
-The document format for [meraki/schema](https://github.com/merakiframework/schema): a form
-schema — its fields, their configuration, and the rules between them — written as JSON so that any
-implementation, in any language, rebuilds the same schema.
+The document formats for [meraki/schema](https://github.com/merakiframework/schema), defined as
+JSON Schema (draft 2020-12) and shared by every implementation:
 
-[`v1.json`](v1.json) is the definition, as JSON Schema (draft 2020-12). Every document names the
-edition it is written to in its `$schema` key, which is also what editors use to validate and
+| File | Document | Written by | Read by |
+| --- | --- | --- | --- |
+| [`v1.json`](v1.json) | **A definition**: a form schema — its fields, their configuration, the rules between them | an author's code, once | any implementation, to rebuild the same schema |
+| [`resolution-v1.json`](resolution-v1.json) | **A resolution**: what a schema made of one request — each field as the rules left it, what was given, every verdict, the messages | an implementation, per request | a UI in any language, to draw the form |
+
+The rest of this page is about definitions until [the resolution document](#the-resolution-document).
+
+Every document names the edition it is written to in its `$schema` key, which is also what editors use to validate and
 complete it:
 
 ```json
@@ -46,7 +51,7 @@ complete it:
 
 ## Using it
 
-From PHP, it installs as a package, and the definition is a file in it:
+From PHP, it installs as a package, and both definitions are files in it:
 
 ```
 composer require --dev meraki/schema-spec
@@ -54,14 +59,62 @@ composer require --dev meraki/schema-spec
 
 ```php
 $definition = \Composer\InstalledVersions::getInstallPath('meraki/schema-spec') . '/v1.json';
+$resolution = \Composer\InstalledVersions::getInstallPath('meraki/schema-spec') . '/resolution-v1.json';
 ```
 
-Anything else can read `v1.json` straight from this repository, or from the URL a document names.
+Anything else can read either file straight from this repository, or from the URL a document
+names. `resolution-v1.json` refers to `v1.json` for the field format, by relative URL, so a
+validator needs both.
+
+## The resolution document
+
+A UI should never have to rebuild the validator. A resolution gives it everything it draws from,
+already worked out by an implementation that can validate:
+
+```json
+{
+    "$schema": "https://raw.githubusercontent.com/merakiframework/schema-spec/main/resolution-v1.json",
+    "definition": {"name": "booking", "timeZone": "Australia/Sydney", "fingerprint": "sha256:…"},
+    "locale": "en",
+    "evaluatedAt": "2026-12-06T01:00:00Z",
+    "status": "failed",
+    "fields": [
+        {
+            "field": {"type": "password", "name": "secret"},
+            "given": null,
+            "source": "submitted",
+            "status": "failed",
+            "shape": "passed",
+            "constraints": [{"name": "minLength", "status": "failed", "bound": 8}],
+            "messages": ["Choose a passphrase of at least 8 characters."],
+            "alteredByRule": false
+        }
+    ]
+}
+```
+
+- **Each field as the rules left it.** `field` is in the definition format, so whatever reads one
+  document reads the other's fields. A UI draws it as written and never applies a rule.
+- **Every constraint, with its limit.** Pending ones included, so the blank form — every field and
+  constraint `pending` — carries `minlength` and the rest. Baselines arrive this way, which is why
+  a definition never has to carry them.
+- **Messages already worded**, in the language named by `locale`. A field made of parts groups them
+  as `{"whole": […], "parts": {…}}`; any other field gives a list. The name, part and bound are on
+  each constraint for a UI that prefers its own wording.
+- **No secrets.** A password's `given` is always `null`; a card's number and security code are left
+  out. A resolution can be logged or cached without becoming a place secrets live.
+- **The definition is named, not repeated.** `fingerprint` is `sha256:` and the hex SHA-256 of the
+  definition document in [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785) canonical form (keys
+  sorted by UTF-16 code units, no whitespace, numbers as ECMAScript writes them). A UI that stored
+  the definition hashes it the same way to know an answer belongs to it.
+
+Nothing reads a resolution back into a schema.
 
 ## Versions
 
-`v1.json` does not change once published. A change a v1 reader would reject is a new file,
-`v2.json`, and a reader lists the editions it reads.
+A published file does not change in a way its readers would reject. A change a v1 reader would
+reject is a new file — `v2.json`, `resolution-v2.json` — and a reader lists the editions it reads.
+The two formats are versioned apart.
 
 ## Naming
 
