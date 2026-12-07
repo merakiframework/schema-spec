@@ -226,6 +226,11 @@
           "type": "boolean",
           "description": "Whether a rule changed this field on this request, rather than its author writing it that way."
         },
+        "ignored": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether a rule took this field out of this request: whatever was sent never reached it, and it was judged on nothing, so its shape and every constraint are skipped whether or not it is required. A form leaves it out. Absent from documents written before it was added, which means false."
+        },
         "items": {
           "type": "array",
           "items": {
