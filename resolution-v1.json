@@ -81,9 +81,11 @@
         "pending",
         "skipped",
         "missing",
-        "unreadable"
+        "unreadable",
+        "oversized",
+        "interrupted"
       ],
-      "description": "Whether the value could be read as the field's kind of thing at all \u2014 the gate the constraints sit behind. 'missing': nothing arrived for a field that required something. 'unreadable': something arrived that could not be read. 'skipped': nothing arrived and that was acceptable."
+      "description": "Whether the value could be read as the field's kind of thing at all \u2014 the gate the constraints sit behind. 'missing': nothing arrived for a field that required something. 'unreadable': something arrived that could not be read. 'oversized': something was sent that was too large to be received, so none of it arrived. 'interrupted': something started to arrive and stopped partway, such as an upload cut off. 'skipped': nothing arrived and that was acceptable. The last two are known only to whatever read the request, and fail a field whether or not it is optional, because something was sent; 'given' is then null."
     },
     "source": {
       "enum": [
@@ -223,6 +225,11 @@
         "alteredByRule": {
           "type": "boolean",
           "description": "Whether a rule changed this field on this request, rather than its author writing it that way."
+        },
+        "ignored": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether a rule took this field out of this request: whatever was sent never reached it, and it was judged on nothing, so its shape and every constraint are skipped whether or not it is required. A form leaves it out. Absent from documents written before it was added, which means false."
         },
         "items": {
           "type": "array",
