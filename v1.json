@@ -1481,7 +1481,7 @@
             },
             "changes": {
               "type": "object",
-              "description": "Properties of the target field's type, as that type writes them. Checked against the target field when read."
+              "description": "Properties of the target field's type, as that type writes them. Checked against the target field when read. A property that is a map keyed by name (such as a money field's minAmounts) is a JSON Merge Patch (RFC 7386) of it: the entries the rule set, with null for an entry it took out; entries not named are left as they are. A list is written whole."
             }
           }
         }
