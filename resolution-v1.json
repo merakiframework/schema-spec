@@ -184,7 +184,7 @@
     },
     "entry": {
       "type": "object",
-      "description": "One field's outcome. A collection's entry adds its rows under 'items', and a password's the tier its secret reached under 'strength'; no other field's adds either.",
+      "description": "One field's outcome. A collection's entry adds its rows under 'items', a password's the tier its secret reached under 'strength', and a field whose value has parts how present each part was under 'parts'; no other field's adds any of them.",
       "required": [
         "field",
         "given",
@@ -230,6 +230,20 @@
           "type": "boolean",
           "default": false,
           "description": "Whether a rule took this field out of this request: whatever was sent never reached it, and it was judged on nothing, so its shape and every constraint are skipped whether or not it is required. A form leaves it out. Absent from documents written before it was added, which means false."
+        },
+        "parts": {
+          "type": "object",
+          "description": "How present each part of the value was on this request, keyed by part name, for an address, credit-card, money, phone-number or file field; no other field has it. Every part the value has is named. Null where that depends on a country not yet known: several are allowed and none was given, so a form draws the part if any allowed country uses it. A form leaves out a part that is ignored, which was discarded if sent and never judged, and marks one that is required. Absent from documents written before it was added.",
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "$ref": "v1.json#/$defs/presence"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
         },
         "items": {
           "type": "array",
@@ -289,6 +303,32 @@
             "not": {
               "required": [
                 "strength"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field": {
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "address",
+                      "credit-card",
+                      "money",
+                      "phone-number",
+                      "file"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "not": {
+              "required": [
+                "parts"
               ]
             }
           }
