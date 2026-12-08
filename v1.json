@@ -98,6 +98,14 @@
         "defaultValue": {}
       }
     },
+    "presence": {
+      "description": "How present a part of a value is: required must be given, optional may be, and ignored is not drawn, is discarded if sent and is never judged.",
+      "enum": [
+        "required",
+        "optional",
+        "ignored"
+      ]
+    },
     "field": {
       "oneOf": [
         {
@@ -194,6 +202,22 @@
         },
         "streetVisitable": {
           "type": "boolean"
+        },
+        "partPresence": {
+          "type": "object",
+          "description": "What the author made of each part, for every country. A part not named takes its presence from the submitted country's format: required if the country requires it at or above the precision floor, optional if the country uses it, ignored if not. The country itself is always required and cannot be named here. A rule's change to this is a JSON Merge Patch, as for any map.",
+          "propertyNames": {
+            "enum": [
+              "street",
+              "dependent_locality",
+              "locality",
+              "subdivision",
+              "postal_code"
+            ]
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/presence"
+          }
         }
       },
       "unevaluatedProperties": false
@@ -286,6 +310,19 @@
         },
         "mustExpireInFuture": {
           "type": "boolean"
+        },
+        "partPresence": {
+          "type": "object",
+          "description": "What the author made of the name and security code, which are optional unless named here. The number and expiry are always required and cannot be named here.",
+          "propertyNames": {
+            "enum": [
+              "name",
+              "security_code"
+            ]
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/presence"
+          }
         }
       },
       "unevaluatedProperties": false

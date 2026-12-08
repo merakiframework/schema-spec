@@ -111,6 +111,10 @@ already worked out by an implementation that can validate:
   number is its own scale and another implementation could not reproduce it.
 - **Field-specific extras are tied to their type.** A collection's entry adds `items`, a password's
   adds `strength`, and no other entry may carry either.
+- **How present each part was.** An address, card, money, phone number or file entry adds `parts`,
+  each part's name with `required`, `optional` or `ignored` on this request. A form leaves out an
+  ignored part (it was discarded if sent) and marks a required one. A part is `null` while it
+  depends on a country nobody has chosen yet, and is drawn if any allowed country uses it.
 - **The definition is named, not repeated.** `fingerprint` is `sha256:` and the hex SHA-256 of the
   definition document in [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785) canonical form (keys
   sorted by UTF-16 code units, no whitespace, numbers as ECMAScript writes them). A UI that stored
