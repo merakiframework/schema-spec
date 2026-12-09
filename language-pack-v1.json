@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/merakiframework/schema-spec/main/vocabulary-v1.json",
-  "title": "Meraki schema message vocabulary, version 1",
+  "$id": "https://raw.githubusercontent.com/merakiframework/schema-spec/main/language-pack-v1.json",
+  "title": "Meraki schema language pack, version 1",
   "description": "Every key a language pack may define, and what a message under each one may name. A pack's entries, read as an object of key to message, validate against this. Kinds are named as a definition names field types, checks as a resolution names constraints, and parts as input arrives under them, so a pack, a document and a form all say the same thing the same way. Most keys are rungs of a ladder, most specific first; the first rung a pack defines is the one used, and leaving a rung out is how a pack says the more general wording is right.",
   "type": "object",
   "propertyNames": {

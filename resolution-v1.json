@@ -29,10 +29,10 @@
       "additionalProperties": false,
       "properties": {
         "name": {
-          "$ref": "v1.json#/$defs/name"
+          "$ref": "definition-v1.json#/$defs/name"
         },
         "timeZone": {
-          "$ref": "v1.json#/properties/timeZone"
+          "$ref": "definition-v1.json#/properties/timeZone"
         },
         "fingerprint": {
           "type": "string",
@@ -107,14 +107,14 @@
       "additionalProperties": false,
       "properties": {
         "name": {
-          "$ref": "vocabulary-v1.json#/$defs/check",
+          "$ref": "language-pack-v1.json#/$defs/check",
           "description": "What was checked, as a language pack keys it: 'minLength', 'available', 'amountRequired'."
         },
         "status": {
           "$ref": "#/$defs/status"
         },
         "part": {
-          "$ref": "vocabulary-v1.json#/$defs/part",
+          "$ref": "language-pack-v1.json#/$defs/part",
           "description": "The part of a structured value this concerns, by the name input arrives under: 'postal_code'. Absent when it concerns the whole value."
         },
         "bound": {
@@ -177,7 +177,7 @@
                 "minItems": 1
               },
               "propertyNames": {
-                "$ref": "vocabulary-v1.json#/$defs/part"
+                "$ref": "language-pack-v1.json#/$defs/part"
               }
             }
           }
@@ -200,7 +200,7 @@
       "additionalProperties": false,
       "properties": {
         "field": {
-          "$ref": "v1.json#/$defs/field",
+          "$ref": "definition-v1.json#/$defs/field",
           "description": "The field as the rules left it for this request, in the definition format. Draw this, not the stored definition's copy."
         },
         "given": {
@@ -218,7 +218,7 @@
         "missingParts": {
           "type": "array",
           "items": {
-            "$ref": "vocabulary-v1.json#/$defs/part"
+            "$ref": "language-pack-v1.json#/$defs/part"
           },
           "minItems": 1,
           "uniqueItems": true,
@@ -248,7 +248,7 @@
           "additionalProperties": {
             "anyOf": [
               {
-                "$ref": "v1.json#/$defs/presence"
+                "$ref": "definition-v1.json#/$defs/presence"
               },
               {
                 "type": "null"
@@ -256,7 +256,7 @@
             ]
           },
           "propertyNames": {
-            "$ref": "vocabulary-v1.json#/$defs/part"
+            "$ref": "language-pack-v1.json#/$defs/part"
           }
         },
         "items": {

@@ -1,0 +1,1556 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/merakiframework/schema-spec/main/definition-v1.json",
+  "title": "Meraki schema definition document, version 1",
+  "description": "A form schema \u2014 its fields, their configuration and the rules between them \u2014 written so that any implementation of meraki/schema, in any language, rebuilds the same schema. A document carries configuration only: a field's baselines belong to the implementation, and the slot sources and clock a schema uses belong to the application reading it. The time zone days are counted in is the schema's, and is always written.",
+  "type": "object",
+  "required": [
+    "$schema",
+    "name",
+    "timeZone",
+    "fields",
+    "rules"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "enum": [
+        "https://raw.githubusercontent.com/merakiframework/schema-spec/main/definition-v1.json",
+        "https://raw.githubusercontent.com/merakiframework/schema-spec/main/v1.json"
+      ],
+      "description": "The edition of the format, named by this definition. A writer names definition-v1.json; v1.json, the name this edition was first published under, names the same edition and is read alike."
+    },
+    "name": {
+      "$ref": "#/$defs/name"
+    },
+    "timeZone": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+)*$",
+      "description": "Where days are counted, as the IANA time zone database names the region: 'Australia/Sydney', 'UTC'. Never an offset, which is right for only part of the year where daylight saving applies."
+    },
+    "fields": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/field"
+      }
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/rule"
+      }
+    }
+  },
+  "$defs": {
+    "name": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$"
+    },
+    "scope": {
+      "type": "string",
+      "pattern": "^#/fields/",
+      "description": "A path into the schema, such as #/fields/age/value."
+    },
+    "fieldScope": {
+      "type": "string",
+      "pattern": "^#/fields/[A-Za-z_][A-Za-z0-9_-]*$"
+    },
+    "localDate": {
+      "type": "string",
+      "pattern": "^-?\\d{4,}-\\d{2}-\\d{2}$"
+    },
+    "localTime": {
+      "type": "string",
+      "pattern": "^\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?$"
+    },
+    "localDateTime": {
+      "type": "string",
+      "pattern": "^-?\\d{4,}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?$"
+    },
+    "period": {
+      "type": "string",
+      "pattern": "^-?P",
+      "description": "An ISO 8601 period: years, months, weeks and days."
+    },
+    "duration": {
+      "type": "string",
+      "pattern": "^-?P",
+      "description": "An ISO 8601 duration."
+    },
+    "decimal": {
+      "type": "string",
+      "pattern": "^-?\\d+(\\.\\d+)?$"
+    },
+    "number": {
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "$ref": "#/$defs/decimal"
+        }
+      ],
+      "description": "A decimal string keeps precision a JSON number cannot promise."
+    },
+    "configuration": {
+      "description": "What every field type shares.",
+      "properties": {
+        "optional": {
+          "type": "boolean"
+        },
+        "defaultValue": {}
+      }
+    },
+    "presence": {
+      "description": "How present a part of a value is: required must be given, optional may be, and ignored is not drawn, is discarded if sent and is never judged.",
+      "enum": [
+        "required",
+        "optional",
+        "ignored"
+      ]
+    },
+    "field": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/field.address"
+        },
+        {
+          "$ref": "#/$defs/field.boolean"
+        },
+        {
+          "$ref": "#/$defs/field.collection"
+        },
+        {
+          "$ref": "#/$defs/field.credit-card"
+        },
+        {
+          "$ref": "#/$defs/field.date"
+        },
+        {
+          "$ref": "#/$defs/field.date-time"
+        },
+        {
+          "$ref": "#/$defs/field.duration"
+        },
+        {
+          "$ref": "#/$defs/field.email-address"
+        },
+        {
+          "$ref": "#/$defs/field.enum"
+        },
+        {
+          "$ref": "#/$defs/field.file"
+        },
+        {
+          "$ref": "#/$defs/field.money"
+        },
+        {
+          "$ref": "#/$defs/field.name"
+        },
+        {
+          "$ref": "#/$defs/field.number"
+        },
+        {
+          "$ref": "#/$defs/field.password"
+        },
+        {
+          "$ref": "#/$defs/field.phone-number"
+        },
+        {
+          "$ref": "#/$defs/field.slot"
+        },
+        {
+          "$ref": "#/$defs/field.text"
+        },
+        {
+          "$ref": "#/$defs/field.time"
+        },
+        {
+          "$ref": "#/$defs/field.uri"
+        },
+        {
+          "$ref": "#/$defs/field.uuid"
+        }
+      ]
+    },
+    "field.address": {
+      "description": "A postal address, checked against the rules of the country it names.",
+      "type": "object",
+      "$ref": "#/$defs/configuration",
+      "required": [
+        "type",
+        "name"
+      ],
+      "properties": {
+        "type": {
+          "const": "address"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "allowedCountries": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "ISO 3166-1 alpha-2 codes; empty means any country."
+        },
+        "precision": {
+          "enum": [
+            "country",
+            "subdivision",
+            "locality",
+            "street"
+          ]
+        },
+        "streetVisitable": {
+          "type": "boolean"
+        },
+        "partPresence": {
+          "type": "object",
+          "description": "What the author made of each part, for every country. A part not named takes its presence from the submitted country's format: required if the country requires it at or above the precision floor, optional if the country uses it, ignored if not. The country itself is always required and cannot be named here. A rule's change to this is a JSON Merge Patch, as for any map.",
+          "propertyNames": {
+            "enum": [
+              "street",
+              "dependent_locality",
+              "locality",
+              "subdivision",
+              "postal_code"
+            ]
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/presence"
+          }
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "field.boolean": {
+      "description": "True or false.",
+      "type": "object",
+      "$ref": "#/$defs/configuration",
+      "required": [
+        "type",
+        "name"
+      ],
+      "properties": {
+        "type": {
+          "const": "boolean"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "requiresAcceptance": {
+          "type": "boolean"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "field.collection": {
+      "description": "A list of items, each checked against the template.",
+      "type": "object",
+      "$ref": "#/$defs/configuration",
+      "required": [
+        "type",
+        "name",
+        "template"
+      ],
+      "properties": {
+        "type": {
+          "const": "collection"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "template": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/field"
+          }
+        },
+        "minCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxCount": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "allowsDuplicates": {
+          "type": "boolean"
+        },
+        "rowRules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/rule"
+          }
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "field.credit-card": {
+      "description": "A payment card.",
+      "type": "object",
+      "$ref": "#/$defs/configuration",
+      "required": [
+        "type",
+        "name"
+      ],
+      "properties": {
+        "type": {
+          "const": "credit-card"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "mustExpireInFuture": {
+          "type": "boolean"
+        },
+        "partPresence": {
+          "type": "object",
+          "description": "What the author made of the name and security code, which are optional unless named here. The number and expiry are always required and cannot be named here.",
+          "propertyNames": {
+            "enum": [
+              "name",
+              "security_code"
+            ]
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/presence"
+          }
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "field.date": {
+      "description": "A calendar date, YYYY-MM-DD.",
+      "type": "object",
+      "$ref": "#/$defs/configuration",
+      "required": [
+        "type",
+        "name"
+      ],
+      "properties": {
+        "type": {
+          "const": "date"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "from": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/localDate"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "after": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/localDate"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "until": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/localDate"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "through": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/localDate"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "interval": {
+          "$ref": "#/$defs/period"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "field.date-time": {
+      "description": "A wall-clock date and time, with no zone.",
+      "type": "object",
+      "$ref": "#/$defs/configuration",
+      "required": [
+        "type",
+        "name"
+      ],
+      "properties": {
+        "type": {
+          "const": "date-time"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "precision": {
+          "enum": [
+            "minutes",
+            "seconds",
+            "nanoseconds"
+          ]
+        },
+        "policy": {
+          "enum": [
+            "truncate",
+            "reject"
+          ]
+        },
+        "from": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/localDateTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "after": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/localDateTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "until": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/localDateTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "through": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/localDateTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "interval": {
+          "$ref": "#/$defs/duration"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "field.duration": {
+      "description": "A length of time, as an ISO 8601 duration.",
+      "type": "object",
+      "$ref": "#/$defs/configuration",
+      "required": [
+        "type",
+        "name"
+      ],
+      "properties": {
+        "type": {
+          "const": "duration"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "minValue": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/duration"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "maxValue": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/duration"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "step": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/duration"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "field.email-address": {
+      "description": "One email address.",
+      "type": "object",
+      "$ref": "#/$defs/configuration",
+      "required": [
+        "type",
+        "name"
+      ],
+      "properties": {
+        "type": {
+          "const": "email-address"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "minLength": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxLength": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "allowedDomains": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "disallowedDomains": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "field.enum": {
+      "description": "One of a closed set of cases.",
+      "type": "object",
+      "$ref": "#/$defs/configuration",
+      "required": [
+        "type",
+        "name",
+        "cases"
+      ],
+      "properties": {
+        "type": {
+          "const": "enum"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "cases": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "field.file": {
+      "description": "One uploaded file, described by name, type and size.",
+      "type": "object",
+      "$ref": "#/$defs/configuration",
+      "required": [
+        "type",
+        "name"
+      ],
+      "properties": {
+        "type": {
+          "const": "file"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "minSize": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxSize": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "allowedTypes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "disallowedTypes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "field.money": {
+      "description": "An amount in a currency.",
+      "type": "object",
+      "$ref": "#/$defs/configuration",
+      "required": [
+        "type",
+        "name"
+      ],
+      "properties": {
+        "type": {
+          "const": "money"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "allowedCurrencies": {
+          "type": "object",
+          "patternProperties": {
+            "^[A-Z]{3}$": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false,
+          "description": "ISO 4217 code to the number of decimal places accepted."
+        },
+        "minAmounts": {
+          "type": "object",
+          "patternProperties": {
+            "^[A-Z]{3}$": {
+              "$ref": "#/$defs/decimal"
+            }
+          },
+          "additionalProperties": false
+        },
+        "maxAmounts": {
+          "type": "object",
+          "patternProperties": {
+            "^[A-Z]{3}$": {
+              "$ref": "#/$defs/decimal"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "field.name": {
+      "description": "A person's name.",
+      "type": "object",
+      "$ref": "#/$defs/configuration",
+      "required": [
+        "type",
+        "name"
+      ],
+      "properties": {
+        "type": {
+          "const": "name"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "minLength": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxLength": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "field.number": {
+      "description": "A number.",
+      "type": "object",
+      "$ref": "#/$defs/configuration",
+      "required": [
+        "type",
+        "name"
+      ],
+      "properties": {
+        "type": {
+          "const": "number"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "scale": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "minValue": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "maxValue": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "step": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "maxPrecision": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "field.password": {
+      "description": "A secret, judged by length and strength.",
+      "type": "object",
+      "$ref": "#/$defs/configuration",
+      "required": [
+        "type",
+        "name"
+      ],
+      "properties": {
+        "type": {
+          "const": "password"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "minLength": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxLength": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "minStrength": {
+          "oneOf": [
+            {
+              "enum": [
+                "weak",
+                "moderate",
+                "strong",
+                "paranoid",
+                "cryptographic"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "minUppercaseChars": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "minLowercaseChars": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "minDigits": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "minSymbols": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "field.phone-number": {
+      "description": "A phone number and the country it belongs to.",
+      "type": "object",
+      "$ref": "#/$defs/configuration",
+      "required": [
+        "type",
+        "name"
+      ],
+      "properties": {
+        "type": {
+          "const": "phone-number"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "allowedCountries": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "numberType": {
+          "enum": [
+            "mobile",
+            "fixed-line",
+            "either",
+            "any"
+          ]
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "field.slot": {
+      "description": "One of the slots a source offers, asked about one at a time.",
+      "type": "object",
+      "$ref": "#/$defs/configuration",
+      "required": [
+        "type",
+        "name",
+        "source",
+        "slotType"
+      ],
+      "properties": {
+        "type": {
+          "const": "slot"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "source": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$",
+          "description": "The id the application's source goes by."
+        },
+        "slotType": {
+          "enum": [
+            "date",
+            "date-time",
+            "time"
+          ]
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "field.text": {
+      "description": "Free text.",
+      "type": "object",
+      "$ref": "#/$defs/configuration",
+      "required": [
+        "type",
+        "name"
+      ],
+      "properties": {
+        "type": {
+          "const": "text"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "minLength": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxLength": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pattern": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "field.time": {
+      "description": "A wall-clock time of day.",
+      "type": "object",
+      "$ref": "#/$defs/configuration",
+      "required": [
+        "type",
+        "name"
+      ],
+      "properties": {
+        "type": {
+          "const": "time"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "precision": {
+          "enum": [
+            "minutes",
+            "seconds",
+            "nanoseconds"
+          ]
+        },
+        "policy": {
+          "enum": [
+            "truncate",
+            "reject"
+          ]
+        },
+        "from": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/localTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "after": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/localTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "until": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/localTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "through": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/localTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "interval": {
+          "$ref": "#/$defs/duration"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "field.uri": {
+      "description": "A URI.",
+      "type": "object",
+      "$ref": "#/$defs/configuration",
+      "required": [
+        "type",
+        "name"
+      ],
+      "properties": {
+        "type": {
+          "const": "uri"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "minLength": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxLength": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "allowedSchemes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "field.uuid": {
+      "description": "A UUID.",
+      "type": "object",
+      "$ref": "#/$defs/configuration",
+      "required": [
+        "type",
+        "name"
+      ],
+      "properties": {
+        "type": {
+          "const": "uuid"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "allowedVersions": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": -1,
+            "maximum": 8
+          }
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "expectation": {
+      "description": "What a condition compares against: a value as it would be submitted, or another field by scope.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "$scope"
+          ],
+          "properties": {
+            "$scope": {
+              "$ref": "#/$defs/scope"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "not": {
+            "type": "object",
+            "required": [
+              "$scope"
+            ]
+          }
+        }
+      ]
+    },
+    "condition": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/condition.all_of"
+        },
+        {
+          "$ref": "#/$defs/condition.any_of"
+        },
+        {
+          "$ref": "#/$defs/condition.equals"
+        },
+        {
+          "$ref": "#/$defs/condition.not_equals"
+        },
+        {
+          "$ref": "#/$defs/condition.at_least"
+        },
+        {
+          "$ref": "#/$defs/condition.greater_than"
+        },
+        {
+          "$ref": "#/$defs/condition.at_most"
+        },
+        {
+          "$ref": "#/$defs/condition.less_than"
+        },
+        {
+          "$ref": "#/$defs/condition.between"
+        },
+        {
+          "$ref": "#/$defs/condition.in"
+        },
+        {
+          "$ref": "#/$defs/condition.contains"
+        },
+        {
+          "$ref": "#/$defs/condition.matches"
+        },
+        {
+          "$ref": "#/$defs/condition.is_empty"
+        },
+        {
+          "$ref": "#/$defs/condition.is_not_empty"
+        },
+        {
+          "$ref": "#/$defs/condition.quantified"
+        }
+      ]
+    },
+    "condition.all_of": {
+      "type": "object",
+      "required": [
+        "type",
+        "conditions"
+      ],
+      "properties": {
+        "type": {
+          "const": "all_of"
+        },
+        "conditions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/condition"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "condition.any_of": {
+      "type": "object",
+      "required": [
+        "type",
+        "conditions"
+      ],
+      "properties": {
+        "type": {
+          "const": "any_of"
+        },
+        "conditions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/condition"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "condition.equals": {
+      "type": "object",
+      "required": [
+        "type",
+        "scope",
+        "expected"
+      ],
+      "properties": {
+        "type": {
+          "const": "equals"
+        },
+        "scope": {
+          "$ref": "#/$defs/scope"
+        },
+        "expected": {
+          "$ref": "#/$defs/expectation"
+        }
+      },
+      "additionalProperties": false
+    },
+    "condition.not_equals": {
+      "type": "object",
+      "required": [
+        "type",
+        "scope",
+        "expected"
+      ],
+      "properties": {
+        "type": {
+          "const": "not_equals"
+        },
+        "scope": {
+          "$ref": "#/$defs/scope"
+        },
+        "expected": {
+          "$ref": "#/$defs/expectation"
+        }
+      },
+      "additionalProperties": false
+    },
+    "condition.at_least": {
+      "type": "object",
+      "required": [
+        "type",
+        "scope",
+        "expected"
+      ],
+      "properties": {
+        "type": {
+          "const": "at_least"
+        },
+        "scope": {
+          "$ref": "#/$defs/scope"
+        },
+        "expected": {
+          "$ref": "#/$defs/expectation"
+        }
+      },
+      "additionalProperties": false
+    },
+    "condition.greater_than": {
+      "type": "object",
+      "required": [
+        "type",
+        "scope",
+        "expected"
+      ],
+      "properties": {
+        "type": {
+          "const": "greater_than"
+        },
+        "scope": {
+          "$ref": "#/$defs/scope"
+        },
+        "expected": {
+          "$ref": "#/$defs/expectation"
+        }
+      },
+      "additionalProperties": false
+    },
+    "condition.at_most": {
+      "type": "object",
+      "required": [
+        "type",
+        "scope",
+        "expected"
+      ],
+      "properties": {
+        "type": {
+          "const": "at_most"
+        },
+        "scope": {
+          "$ref": "#/$defs/scope"
+        },
+        "expected": {
+          "$ref": "#/$defs/expectation"
+        }
+      },
+      "additionalProperties": false
+    },
+    "condition.less_than": {
+      "type": "object",
+      "required": [
+        "type",
+        "scope",
+        "expected"
+      ],
+      "properties": {
+        "type": {
+          "const": "less_than"
+        },
+        "scope": {
+          "$ref": "#/$defs/scope"
+        },
+        "expected": {
+          "$ref": "#/$defs/expectation"
+        }
+      },
+      "additionalProperties": false
+    },
+    "condition.between": {
+      "type": "object",
+      "required": [
+        "type",
+        "scope",
+        "atLeast",
+        "atMost"
+      ],
+      "properties": {
+        "type": {
+          "const": "between"
+        },
+        "scope": {
+          "$ref": "#/$defs/scope"
+        },
+        "atLeast": {
+          "$ref": "#/$defs/expectation"
+        },
+        "atMost": {
+          "$ref": "#/$defs/expectation"
+        }
+      },
+      "additionalProperties": false
+    },
+    "condition.in": {
+      "type": "object",
+      "required": [
+        "type",
+        "scope",
+        "candidates"
+      ],
+      "properties": {
+        "type": {
+          "const": "in"
+        },
+        "scope": {
+          "$ref": "#/$defs/scope"
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/expectation"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "condition.contains": {
+      "type": "object",
+      "required": [
+        "type",
+        "scope",
+        "needle"
+      ],
+      "properties": {
+        "type": {
+          "const": "contains"
+        },
+        "scope": {
+          "$ref": "#/$defs/scope"
+        },
+        "needle": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "condition.matches": {
+      "type": "object",
+      "required": [
+        "type",
+        "scope",
+        "pattern"
+      ],
+      "properties": {
+        "type": {
+          "const": "matches"
+        },
+        "scope": {
+          "$ref": "#/$defs/scope"
+        },
+        "pattern": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "condition.is_empty": {
+      "type": "object",
+      "required": [
+        "type",
+        "scope"
+      ],
+      "properties": {
+        "type": {
+          "const": "is_empty"
+        },
+        "scope": {
+          "$ref": "#/$defs/scope"
+        }
+      },
+      "additionalProperties": false
+    },
+    "condition.is_not_empty": {
+      "type": "object",
+      "required": [
+        "type",
+        "scope"
+      ],
+      "properties": {
+        "type": {
+          "const": "is_not_empty"
+        },
+        "scope": {
+          "$ref": "#/$defs/scope"
+        }
+      },
+      "additionalProperties": false
+    },
+    "condition.quantified": {
+      "type": "object",
+      "required": [
+        "type",
+        "quantifier",
+        "condition"
+      ],
+      "properties": {
+        "type": {
+          "const": "quantified"
+        },
+        "quantifier": {
+          "enum": [
+            "any",
+            "every"
+          ]
+        },
+        "condition": {
+          "$ref": "#/$defs/condition"
+        }
+      },
+      "additionalProperties": false
+    },
+    "outcome": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "action",
+            "field"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "const": "ignore"
+            },
+            "field": {
+              "$ref": "#/$defs/fieldScope"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "action",
+            "field",
+            "changes"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "const": "reconfigure"
+            },
+            "field": {
+              "$ref": "#/$defs/fieldScope"
+            },
+            "changes": {
+              "type": "object",
+              "description": "Properties of the target field's type, as that type writes them. Checked against the target field when read. A property that is a map keyed by name (such as a money field's minAmounts) is a JSON Merge Patch (RFC 7386) of it: the entries the rule set, with null for an entry it took out; entries not named are left as they are. A list is written whole."
+            }
+          }
+        }
+      ]
+    },
+    "rule": {
+      "type": "object",
+      "required": [
+        "when",
+        "then"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "when": {
+          "$ref": "#/$defs/condition"
+        },
+        "then": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/outcome"
+          }
+        },
+        "else": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/outcome"
+          }
+        }
+      }
+    }
+  }
+}
