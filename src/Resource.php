@@ -24,27 +24,44 @@ final class Resource
 	}
 
 	/**
-	 * @throws UnreadableResource
+	 * @throws UnreadableResource listing everything wrong with the file
 	 */
 	public static function fromFile(string $path): self
 	{
-		$source = @file_get_contents($path);
-
-		if ($source === false) {
-			throw UnreadableResource::in(basename($path), 'cannot be read.');
-		}
-
-		return self::parse($source, basename($path));
+		return self::from(self::readFile($path));
 	}
 
 	/**
 	 * @param string $origin what to call this in a problem, usually the file's name
-	 * @throws UnreadableResource
+	 * @throws UnreadableResource listing everything wrong with the source
 	 */
 	public static function parse(string $source, string $origin): self
 	{
+		return self::from(self::read($source, $origin));
+	}
+
+	/** What a file says and everything wrong with it, without refusing it. */
+	public static function readFile(string $path): ResourceReading
+	{
+		$source = @file_get_contents($path);
+
+		if ($source === false) {
+			return new ResourceReading(null, [], [UnreadableResource::file(basename($path), 'cannot be read.')]);
+		}
+
+		return self::read($source, basename($path));
+	}
+
+	/**
+	 * What a source says and everything wrong with it, without refusing it.
+	 *
+	 * @param string $origin what to call this in a problem, usually the file's name
+	 */
+	public static function read(string $source, string $origin): ResourceReading
+	{
 		$entries = [];
 		$metadata = [];
+		$problems = [];
 
 		foreach (preg_split('/\r\n|\n|\r/', $source) ?: [] as $index => $raw) {
 			$number = $index + 1;
@@ -57,10 +74,12 @@ final class Resource
 			$split = strpos($line, '=');
 
 			if ($split === false) {
-				throw UnreadableResource::at($origin, $number, sprintf(
+				$problems[] = UnreadableResource::line($origin, $number, sprintf(
 					'"%s" is not a comment, a "@name = value" or a "key = message".',
 					$line,
 				));
+
+				continue;
 			}
 
 			$at = str_starts_with($line, '@');
@@ -69,11 +88,15 @@ final class Resource
 			$name = $at ? substr($key, 1) : $key;
 
 			if (preg_match(self::KEY, $name) !== 1) {
-				throw UnreadableResource::at($origin, $number, sprintf('"%s" is not a valid key.', $key));
+				$problems[] = UnreadableResource::line($origin, $number, sprintf('"%s" is not a valid key.', $key));
+
+				continue;
 			}
 
 			if ($at ? isset($metadata[$name]) : isset($entries[$name])) {
-				throw UnreadableResource::at($origin, $number, sprintf('"%s" is already defined in this file.', $key));
+				$problems[] = UnreadableResource::line($origin, $number, sprintf('"%s" is already defined in this file.', $key));
+
+				continue;
 			}
 
 			if ($at) {
@@ -83,10 +106,24 @@ final class Resource
 			}
 		}
 
-		if (($metadata['locale'] ?? '') === '') {
-			throw UnreadableResource::in($origin, 'has no "@locale". Every resource must say what language it is in.');
+		$locale = ($metadata['locale'] ?? '') === '' ? null : $metadata['locale'];
+
+		if ($locale === null) {
+			$problems[] = UnreadableResource::file($origin, 'has no "@locale". Every resource must say what language it is in.');
 		}
 
-		return new self($metadata['locale'], $entries);
+		return new ResourceReading($locale, $entries, $problems);
+	}
+
+	/**
+	 * @throws UnreadableResource
+	 */
+	private static function from(ResourceReading $reading): self
+	{
+		if ($reading->problems !== [] || $reading->locale === null) {
+			throw UnreadableResource::because($reading->problems);
+		}
+
+		return new self($reading->locale, $reading->entries);
 	}
 }

@@ -86,6 +86,17 @@ final class VocabularyTest extends TestCase
 	}
 
 	#[Test]
+	public function a_key_names_the_variables_of_its_family(): void
+	{
+		$vocabulary = Vocabulary::bundled();
+
+		$this->assertSame(['field', 'kind', 'part', 'bound'], $vocabulary->variablesOf('password.minLength'));
+		$this->assertSame(['field', 'kind'], $vocabulary->variablesOf('shape.missing'));
+		$this->assertSame([], $vocabulary->variablesOf('kind.text'));
+		$this->assertNull($vocabulary->variablesOf('Password.minLength'));
+	}
+
+	#[Test]
 	public function a_key_belongs_to_one_family_or_to_none(): void
 	{
 		$vocabulary = Vocabulary::bundled();
@@ -99,14 +110,18 @@ final class VocabularyTest extends TestCase
 	}
 
 	/**
-	 * Complete means a sentence for every failure: each shape problem, each check, and the word for
-	 * every kind and part a sentence can name.
+	 * Complete means a sentence for every failure — each shape problem, each check — and every word
+	 * a sentence is built from: a name for each kind and part, a list's separators, yes and no.
 	 */
 	#[Test]
-	public function a_complete_pack_needs_every_generic_rung(): void
+	public function a_complete_pack_needs_every_generic_rung_and_every_word(): void
 	{
 		$defs = self::definition()['$defs'];
 		$expected = [
+			...array_values(array_filter(
+				$defs['word']['enum'],
+				static fn(string $key): bool => str_starts_with($key, 'list.') || str_starts_with($key, 'bound.'),
+			)),
 			...array_map(static fn(string $problem): string => "shape.{$problem}", $defs['shapeProblem']['enum']),
 			...$defs['check']['enum'],
 			...array_map(static fn(string $kind): string => "kind.{$kind}", $defs['kind']['enum']),

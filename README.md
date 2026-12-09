@@ -175,11 +175,12 @@ address.postal_code.postalCodeFormat = That is not a postcode we recognise.
   otherwise lose; and the placeholders the key may name, as `{$bound}`. No functions
   (`{$bound :number}`), selection (`.match`), declarations or markup: a pack that used them would
   render in one implementation and not another.
-- **Complete is defined too.** `#/$defs/completePack` requires a sentence for every failure: each
-  `shape.{problem}`, each check at its generic rung, and a `kind.*` and `part.*` word for every
-  kind and part a sentence can name. A variant is complete with its base laid under it, so en_AU
-  is complete when en is. The specific rungs and the `list.*` and `bound.*` words are never
-  required; an implementation has defaults for the last two.
+- **Complete is defined too.** `#/$defs/completePack` requires a sentence for every failure, and
+  every word a sentence is built from: each `shape.{problem}`, each check at its generic rung, a
+  `kind.*` and `part.*` word for every kind and part a sentence can name, the `list.*` separators
+  and the `bound.*` words for yes and no. A complete pack never leaves an implementation to guess
+  a word. A variant is complete with its base laid under it, so en_AU is complete when en is. Only
+  the more specific rungs are never required: the generic rung already says something.
 
 Every rule above is in the file. A pack's entries, read as an object of key to message, validate
 against it: `propertyNames` holds a key to the list, and `patternProperties` holds each message to
@@ -203,10 +204,20 @@ vendor/bin/check-language-pack . --strict
 2 problem(s) in ".".
 ```
 
-It exits 1 when anything is wrong, and otherwise says what each locale has no wording for;
-`--strict` fails an incomplete pack too. It needs PHP 8.2 and loads its own classes, so it runs
-from `vendor/bin` without an autoloader. Its verdict on every entry is the JSON Schema's, and its
-tests hold it to the verdicts of an independent validator.
+It exits 1 when anything is wrong, and lists everything at once: a stray line does not hide the
+entries around it. Otherwise it says what each locale has no wording for, and `--strict` fails an
+incomplete pack too. It needs PHP 8.2 and loads its own classes, so it runs from `vendor/bin`
+without an autoloader. Its verdict on every entry is the JSON Schema's, and its tests hold it to the
+verdicts of an independent validator.
+
+`check-language-pack --keys` lists every key a pack may define, and the variables a message under
+each may name: what a translator writes against, without reading the JSON.
+
+```
+kind.email-address
+shape.missing                                         $field $kind
+minLength                                             $field $kind $part $bound
+```
 
 What it checks that a schema cannot see is the files themselves:
 

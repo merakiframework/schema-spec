@@ -111,6 +111,25 @@ final class CheckLanguagePackCommandTest extends TestCase
 		$this->assertStringStartsWith('. is a valid language pack.', $stdout);
 	}
 
+	/**
+	 * What a translator writes against: every key, and the variables each may name, without
+	 * reading the JSON or installing an implementation.
+	 */
+	#[Test]
+	public function keys_lists_every_key_and_what_it_may_name(): void
+	{
+		[$exit, $stdout, $stderr] = self::command(['--keys']);
+
+		$this->assertSame(0, $exit, $stderr);
+		$lines = explode("\n", rtrim($stdout, "\n"));
+
+		$this->assertCount(count(Vocabulary::bundled()->keys()), $lines);
+		$this->assertMatchesRegularExpression('/^password\.minLength +\$field \$kind \$part \$bound$/m', $stdout);
+		$this->assertMatchesRegularExpression('/^shape\.missing +\$field \$kind$/m', $stdout);
+		$this->assertMatchesRegularExpression('/^kind\.text$/m', $stdout);
+		$this->assertMatchesRegularExpression('/^list\.separator$/m', $stdout);
+	}
+
 	#[Test]
 	public function help_says_how_to_use_it(): void
 	{
@@ -118,5 +137,6 @@ final class CheckLanguagePackCommandTest extends TestCase
 
 		$this->assertSame(0, $exit);
 		$this->assertStringContainsString('check-language-pack [<dir>] [--strict]', $stdout);
+		$this->assertStringContainsString('check-language-pack --keys', $stdout);
 	}
 }

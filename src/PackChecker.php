@@ -56,24 +56,19 @@ final class PackChecker
 				);
 			}
 
-			try {
-				$resource = Resource::fromFile($path);
-			} catch (UnreadableResource $unreadable) {
-				$problems[] = $unreadable->getMessage();
+			$reading = Resource::readFile($path);
+			array_push($problems, ...$reading->problems);
 
-				continue;
-			}
-
-			if (self::normalise($resource->locale) !== self::normalise($tag)) {
+			if ($reading->locale !== null && self::normalise($reading->locale) !== self::normalise($tag)) {
 				$problems[] = sprintf(
 					'%s: @locale is "%s" but the file is named for "%s". Nothing would ever load it.',
 					$file,
-					$resource->locale,
+					$reading->locale,
 					$named,
 				);
 			}
 
-			foreach ($resource->entries as $key => $message) {
+			foreach ($reading->entries as $key => $message) {
 				array_push($problems, ...$this->problemsWith($file, (string) $key, $message));
 			}
 		}
@@ -99,11 +94,7 @@ final class PackChecker
 		$entries = [];
 
 		foreach ($files as $tag => $path) {
-			try {
-				$entries[$tag] = Resource::fromFile($path)->entries;
-			} catch (UnreadableResource) {
-				$entries[$tag] = [];
-			}
+			$entries[$tag] = Resource::readFile($path)->entries;
 		}
 
 		$required = $this->vocabulary->requiredKeys();
