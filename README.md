@@ -7,8 +7,10 @@ JSON Schema (draft 2020-12) and shared by every implementation:
 | --- | --- | --- | --- |
 | [`v1.json`](v1.json) | **A definition**: a form schema — its fields, their configuration, the rules between them | an author's code, once | any implementation, to rebuild the same schema |
 | [`resolution-v1.json`](resolution-v1.json) | **A resolution**: what a schema made of one request — each field as the rules left it, what was given, every verdict, the messages | an implementation, per request | a UI in any language, to draw the form |
+| [`vocabulary-v1.json`](vocabulary-v1.json) | **A language pack's keys**: every sentence and word a pack may define, and what each may name | a translator, once per language | an implementation, to word its verdicts; a pack's own checks |
 
-The rest of this page is about definitions until [the resolution document](#the-resolution-document).
+The rest of this page is about definitions until [the resolution document](#the-resolution-document) and
+[the message vocabulary](#the-message-vocabulary).
 
 Every document names the edition it is written to in its `$schema` key, which is also what editors use to validate and
 complete it:
@@ -60,11 +62,12 @@ composer require --dev meraki/schema-spec
 ```php
 $definition = \Composer\InstalledVersions::getInstallPath('meraki/schema-spec') . '/v1.json';
 $resolution = \Composer\InstalledVersions::getInstallPath('meraki/schema-spec') . '/resolution-v1.json';
+$vocabulary = \Composer\InstalledVersions::getInstallPath('meraki/schema-spec') . '/vocabulary-v1.json';
 ```
 
-Anything else can read either file straight from this repository, or from the URL a document
-names. `resolution-v1.json` refers to `v1.json` for the field format, by relative URL, so a
-validator needs both.
+Anything else can read the files straight from this repository, or from the URL a document
+names. `resolution-v1.json` refers to `v1.json` for the field format and to `vocabulary-v1.json`
+for the names of checks and parts, by relative URL, so a validator needs all three.
 
 ## The resolution document
 
@@ -127,16 +130,63 @@ already worked out by an implementation that can validate:
 
 Nothing reads a resolution back into a schema.
 
+## The message vocabulary
+
+A resolution's messages come from language packs, and a pack is written against a vocabulary: the
+kinds of field, the checks each can fail, the parts a value is made of. `vocabulary-v1.json` lists
+every key a pack may define. A pack is translated by people who never read an implementation's
+source, and a key that is spelled wrong is not an error anywhere except here: it is wording that is
+silently never used.
+
+```
+@locale = en
+
+kind.email-address = email address
+part.postal_code = postcode
+shape.unreadable = That is not a valid {$kind}.
+minLength = Use at least {$bound} characters.
+password.minLength = Choose a passphrase of at least {$bound} characters.
+address.postal_code.postalCodeFormat = That is not a postcode we recognise.
+```
+
+- **The same names as the documents.** A kind is the field type a definition writes
+  (`email-address`); a check is the name a resolution gives a constraint (`postalCodeFormat`); a
+  part is the name input arrives under (`postal_code`). An implementation in any language builds
+  a key from what it already has.
+- **A ladder, most specific first.** The first rung a pack defines is used, so a pack writes one
+  sentence for every `minLength` and overrides it where a kind means something different by it.
+  Leaving a rung out is how a pack says the more general sentence is right.
+
+  | For | Keys, in order |
+  | --- | --- |
+  | A shape that failed | `{kind}.shape.{problem}`, `shape.{problem}` |
+  | A check about one part | `{kind}.{part}.{check}`, `{kind}.{check}`, `{part}.{check}`, `{check}` |
+  | A check about the whole value | `{kind}.{check}`, `{check}` |
+
+- **Four variables, and a message may name only its own.** A shape message may name `{$field}` and
+  `{$kind}`; a violation message adds `{$part}` and `{$bound}`; a word (`kind.*`, `part.*`,
+  `list.*`, `bound.*`) names nothing. They arrive already in the pack's language: `{$kind}` and
+  `{$part}` through the pack's own `kind.*` and `part.*` words, and a list through its `list.*`
+  separators.
+- **Half a value is worded part by part.** There is no `shape.incomplete`: each part an incomplete
+  value arrived without has its own check, such as `amountRequired`.
+
+The file is JSON Schema for a pack's entries read as an object of key to message, so any JSON
+Schema validator checks a pack's keys once its `key = message` lines are read into one.
+
 ## Versions
 
 A published file does not change in a way its readers would reject. A change a v1 reader would
 reject is a new file — `v2.json`, `resolution-v2.json` — and a reader lists the editions it reads.
-The two formats are versioned apart.
+The formats are versioned apart. The vocabulary grows when an implementation gains a check or a
+kind; a key is never renamed or removed within an edition, so a pack written against it keeps
+working.
 
 ## Naming
 
 Field types are kebab-cased (`credit-card`, `date-time`); conditions are snake-cased (`not_equals`,
-`is_empty`). Both are the spellings meraki/schema published first.
+`is_empty`). Both are the spellings meraki/schema published first. A language pack names a kind by
+its field type, so `credit-card.numberChecksum`, never a class name from one implementation.
 
 ## Licence
 

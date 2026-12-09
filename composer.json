@@ -1,6 +1,6 @@
 {
     "name": "meraki/schema-spec",
-    "description": "The JSON document formats of meraki/schema — definitions and resolutions — defined as JSON Schema and shared by every implementation.",
+    "description": "The JSON document formats of meraki/schema — definitions, resolutions and the message vocabulary language packs are written against — defined as JSON Schema and shared by every implementation.",
     "type": "library",
     "keywords": [
         "schema",
