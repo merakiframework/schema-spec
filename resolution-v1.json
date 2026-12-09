@@ -107,16 +107,14 @@
       "additionalProperties": false,
       "properties": {
         "name": {
-          "type": "string",
-          "minLength": 1,
-          "description": "What was checked, as a language pack keys it: 'minLength', 'available'."
+          "$ref": "vocabulary-v1.json#/$defs/check",
+          "description": "What was checked, as a language pack keys it: 'minLength', 'available', 'amountRequired'."
         },
         "status": {
           "$ref": "#/$defs/status"
         },
         "part": {
-          "type": "string",
-          "minLength": 1,
+          "$ref": "vocabulary-v1.json#/$defs/part",
           "description": "The part of a structured value this concerns, by the name input arrives under: 'postal_code'. Absent when it concerns the whole value."
         },
         "bound": {
@@ -177,6 +175,9 @@
                   "type": "string"
                 },
                 "minItems": 1
+              },
+              "propertyNames": {
+                "$ref": "vocabulary-v1.json#/$defs/part"
               }
             }
           }
@@ -217,8 +218,7 @@
         "missingParts": {
           "type": "array",
           "items": {
-            "type": "string",
-            "minLength": 1
+            "$ref": "vocabulary-v1.json#/$defs/part"
           },
           "minItems": 1,
           "uniqueItems": true,
@@ -254,6 +254,9 @@
                 "type": "null"
               }
             ]
+          },
+          "propertyNames": {
+            "$ref": "vocabulary-v1.json#/$defs/part"
           }
         },
         "items": {
