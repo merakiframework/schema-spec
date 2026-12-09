@@ -1,0 +1,46 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # By hand, from the Actions tab or `gh workflow run tests`.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        # The lowest PHP the checker claims, and the one meraki/schema itself runs on. A language
+        # pack's CI installs this package and nothing else, on whatever PHP it happens to have.
+        php: ['8.2', '8.5']
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          tools: composer:v2
+
+      # No lock file is committed: this is a library, and the only dependencies are the tools
+      # that test it, so each run takes the newest that suit the PHP in the matrix.
+      - name: Install dependencies
+        run: composer update --no-interaction --no-progress --prefer-dist
+
+      - name: Validate composer.json
+        run: composer validate --strict
+
+      # The checker's own behaviour, the format's internal agreement (the lists against the
+      # patterns), and the checker's verdicts against a real JSON Schema validator's.
+      - name: Run tests
+        run: vendor/bin/phpunit

@@ -5,19 +5,19 @@ JSON Schema (draft 2020-12) and shared by every implementation:
 
 | File | Document | Written by | Read by |
 | --- | --- | --- | --- |
-| [`v1.json`](v1.json) | **A definition**: a form schema — its fields, their configuration, the rules between them | an author's code, once | any implementation, to rebuild the same schema |
+| [`definition-v1.json`](definition-v1.json) | **A definition**: a form schema — its fields, their configuration, the rules between them | an author's code, once | any implementation, to rebuild the same schema |
 | [`resolution-v1.json`](resolution-v1.json) | **A resolution**: what a schema made of one request — each field as the rules left it, what was given, every verdict, the messages | an implementation, per request | a UI in any language, to draw the form |
-| [`vocabulary-v1.json`](vocabulary-v1.json) | **A language pack's keys**: every sentence and word a pack may define, and what each may name | a translator, once per language | an implementation, to word its verdicts; a pack's own checks |
+| [`language-pack-v1.json`](language-pack-v1.json) | **A language pack**: every sentence and word a pack may define, and what each may hold | a translator, once per language | an implementation, to word its verdicts; a pack's own checks |
 
 The rest of this page is about definitions until [the resolution document](#the-resolution-document) and
-[the message vocabulary](#the-message-vocabulary).
+[language packs](#language-packs).
 
 Every document names the edition it is written to in its `$schema` key, which is also what editors use to validate and
 complete it:
 
 ```json
 {
-    "$schema": "https://raw.githubusercontent.com/merakiframework/schema-spec/main/v1.json",
+    "$schema": "https://raw.githubusercontent.com/merakiframework/schema-spec/main/definition-v1.json",
     "name": "booking",
     "timeZone": "Australia/Sydney",
     "fields": [
@@ -53,21 +53,21 @@ complete it:
 
 ## Using it
 
-From PHP, it installs as a package, and both definitions are files in it:
+From PHP, it installs as a package, and the formats are files in it:
 
 ```
 composer require --dev meraki/schema-spec
 ```
 
 ```php
-$definition = \Composer\InstalledVersions::getInstallPath('meraki/schema-spec') . '/v1.json';
+$definition = \Composer\InstalledVersions::getInstallPath('meraki/schema-spec') . '/definition-v1.json';
 $resolution = \Composer\InstalledVersions::getInstallPath('meraki/schema-spec') . '/resolution-v1.json';
-$vocabulary = \Composer\InstalledVersions::getInstallPath('meraki/schema-spec') . '/vocabulary-v1.json';
+$languagePack = \Composer\InstalledVersions::getInstallPath('meraki/schema-spec') . '/language-pack-v1.json';
 ```
 
 Anything else can read the files straight from this repository, or from the URL a document
-names. `resolution-v1.json` refers to `v1.json` for the field format and to `vocabulary-v1.json`
-for the names of checks and parts, by relative URL, so a validator needs all three.
+names. `resolution-v1.json` refers to `definition-v1.json` for the field format and to
+`language-pack-v1.json` for the names of checks and parts, by relative URL, so a validator needs all three.
 
 ## The resolution document
 
@@ -130,11 +130,11 @@ already worked out by an implementation that can validate:
 
 Nothing reads a resolution back into a schema.
 
-## The message vocabulary
+## Language packs
 
 A resolution's messages come from language packs, and a pack is written against a vocabulary: the
-kinds of field, the checks each can fail, the parts a value is made of. `vocabulary-v1.json` lists
-every key a pack may define. A pack is translated by people who never read an implementation's
+kinds of field, the checks each can fail, the parts a value is made of. `language-pack-v1.json`
+lists every key a pack may define. A pack is translated by people who never read an implementation's
 source, and a key that is spelled wrong is not an error anywhere except here: it is wording that is
 silently never used.
 
@@ -170,17 +170,69 @@ address.postal_code.postalCodeFormat = That is not a postcode we recognise.
   separators.
 - **Half a value is worded part by part.** There is no `shape.incomplete`: each part an incomplete
   value arrived without has its own check, such as `amountRequired`.
+- **The part of MessageFormat 2 every implementation renders, and no more.** Text; the escapes
+  `\\`, `\{`, `\}` and `\|`; quoted literals such as `{|, |}`, which keep whitespace a line would
+  otherwise lose; and the placeholders the key may name, as `{$bound}`. No functions
+  (`{$bound :number}`), selection (`.match`), declarations or markup: a pack that used them would
+  render in one implementation and not another.
+- **Complete is defined too.** `#/$defs/completePack` requires a sentence for every failure: each
+  `shape.{problem}`, each check at its generic rung, and a `kind.*` and `part.*` word for every
+  kind and part a sentence can name. A variant is complete with its base laid under it, so en_AU
+  is complete when en is. The specific rungs and the `list.*` and `bound.*` words are never
+  required; an implementation has defaults for the last two.
 
-The file is JSON Schema for a pack's entries read as an object of key to message, so any JSON
-Schema validator checks a pack's keys once its `key = message` lines are read into one.
+Every rule above is in the file. A pack's entries, read as an object of key to message, validate
+against it: `propertyNames` holds a key to the list, and `patternProperties` holds each message to
+its family's text — `wordText`, `shapeText` or `violationText`, whose patterns name exactly the
+variables the family supplies.
+
+### Checking a pack
+
+A pack is a directory of `.mfr` files named for the locale they hold — `en.mfr`, `en_AU.mfr` —
+with no code in it, so its CI checks it with this package and nothing else:
+
+```
+composer require --dev meraki/schema-spec
+vendor/bin/check-language-pack . --strict
+```
+
+```
+  en.mfr: "Password.minLength" is not a key language-pack-v1.json lists.
+  en.mfr: "shape.missing" uses $bound, which nothing supplies here. Available: $field, $kind.
+
+2 problem(s) in ".".
+```
+
+It exits 1 when anything is wrong, and otherwise says what each locale has no wording for;
+`--strict` fails an incomplete pack too. It needs PHP 8.2 and loads its own classes, so it runs
+from `vendor/bin` without an autoloader. Its verdict on every entry is the JSON Schema's, and its
+tests hold it to the verdicts of an independent validator.
+
+What it checks that a schema cannot see is the files themselves:
+
+- **Lines.** Each is blank, a `#` comment, a `@name = value` or a `key = message`, split at the
+  first `=` and trimmed. A key is written once per file.
+- **The locale.** Every file says `@locale`, and says the locale it is named for (`en-AU`, `en_au`
+  and `en_AU` are one).
+- **Variants.** `fr_CA.mfr` varies from `fr.mfr`, which must be there.
+
+From another language, read each file into an object of key to message, and validate it against
+`language-pack-v1.json` — and against `#/$defs/completePack` with its base's entries laid under it
+— with any 2020-12 validator.
 
 ## Versions
 
 A published file does not change in a way its readers would reject. A change a v1 reader would
-reject is a new file — `v2.json`, `resolution-v2.json` — and a reader lists the editions it reads.
+reject is a new file — `definition-v2.json`, `resolution-v2.json` — and a reader lists the editions
+it reads.
 The formats are versioned apart. The vocabulary grows when an implementation gains a check or a
 kind; a key is never renamed or removed within an edition, so a pack written against it keeps
 working.
+
+`definition-v1.json` was first published as `v1.json`, before there was more than one format to
+tell apart. `v1.json` stays as an alias of it: the same edition, so a document that names it is
+read exactly as one that names `definition-v1.json`, and links to it keep working. Nothing new
+should name it, and it goes in the next major release of this package.
 
 ## Naming
 

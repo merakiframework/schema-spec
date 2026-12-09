@@ -1,11 +1,22 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/merakiframework/schema-spec/main/vocabulary-v1.json",
-  "title": "Meraki schema message vocabulary, version 1",
-  "description": "Every key a language pack may define, and what a message under each one may name. A pack's entries, read as an object of key to message, validate against this. Kinds are named as a definition names field types, checks as a resolution names constraints, and parts as input arrives under them, so a pack, a document and a form all say the same thing the same way. Most keys are rungs of a ladder, most specific first; the first rung a pack defines is the one used, and leaving a rung out is how a pack says the more general wording is right.",
+  "$id": "https://raw.githubusercontent.com/merakiframework/schema-spec/main/language-pack-v1.json",
+  "title": "Meraki schema language pack, version 1",
+  "description": "Every key a language pack may define, and what a message under each one may hold. A pack's entries, read as an object of key to message, validate against this; against completePack when every failure must have wording. Kinds are named as a definition names field types, checks as a resolution names constraints, and parts as input arrives under them, so a pack, a document and a form all say the same thing the same way. Most keys are rungs of a ladder, most specific first; the first rung a pack defines is the one used, and leaving a rung out is how a pack says the more general wording is right. Messages are the part of ICU MessageFormat 2 every implementation renders: text, escapes, quoted literals and the variables their key may name.",
   "type": "object",
   "propertyNames": {
     "$ref": "#/$defs/key"
+  },
+  "patternProperties": {
+    "^(?:kind|part|list|bound)\\.": {
+      "$ref": "#/$defs/wordText"
+    },
+    "^(?:[a-z][a-z0-9-]*\\.)?shape\\.": {
+      "$ref": "#/$defs/shapeText"
+    },
+    "^(?!(?:kind|part|list|bound)\\.)(?!(?:[a-z][a-z0-9-]*\\.)?shape\\.)": {
+      "$ref": "#/$defs/violationText"
+    }
   },
   "additionalProperties": {
     "type": "string"
@@ -377,6 +388,21 @@
         "bound"
       ]
     },
+    "wordText": {
+      "description": "A word as a pack writes it: text, the escapes \\\\ \\{ \\} and \\|, and quoted literals such as {|, |}, which keep the whitespace a resource line would otherwise lose. No variables, and none of the rest of MessageFormat 2: every implementation renders exactly this, so a pack never depends on what one of them happens to support.",
+      "type": "string",
+      "pattern": "^(?![ \\t]*\\.)(?:[^\\\\{}]|\\\\[\\\\{}|]|\\{[ \\t]*\\|(?:[^\\\\|}]|\\\\[\\\\{}|])*\\|[ \\t]*\\})*$"
+    },
+    "shapeText": {
+      "description": "A shape message as a pack writes it: what a word may hold, plus the variables in shapeVariable as {$field} and {$kind}. No functions ({$x :number}), selection (.match), declarations or markup.",
+      "type": "string",
+      "pattern": "^(?![ \\t]*\\.)(?:[^\\\\{}]|\\\\[\\\\{}|]|\\{[ \\t]*\\|(?:[^\\\\|}]|\\\\[\\\\{}|])*\\|[ \\t]*\\}|\\{[ \\t]*\\$(?:field|kind)[ \\t]*\\})*$"
+    },
+    "violationText": {
+      "description": "A violation message as a pack writes it: what a word may hold, plus the variables in violationVariable as {$field}, {$kind}, {$part} and {$bound}. No functions, selection, declarations or markup.",
+      "type": "string",
+      "pattern": "^(?![ \\t]*\\.)(?:[^\\\\{}]|\\\\[\\\\{}|]|\\{[ \\t]*\\|(?:[^\\\\|}]|\\\\[\\\\{}|])*\\|[ \\t]*\\}|\\{[ \\t]*\\$(?:field|kind|part|bound)[ \\t]*\\})*$"
+    },
     "kind": {
       "description": "A kind of field, by the type a definition writes it under: the first segment of a key for one kind.",
       "enum": [
@@ -491,6 +517,112 @@
         "unreadable",
         "oversized",
         "interrupted"
+      ]
+    },
+    "completePack": {
+      "description": "A pack with something to say for every failure: every shape problem, every check at its generic rung, and a name for every kind and part. A locale's variant counts with its base laid under it, so en_AU is complete when en is. The more specific rungs, and the list and bound words, which an implementation has defaults for, are never required.",
+      "allOf": [
+        {
+          "$ref": "#"
+        }
+      ],
+      "required": [
+        "accepted",
+        "after",
+        "allowedCountries",
+        "allowedCurrencies",
+        "allowedDomains",
+        "allowedSchemes",
+        "allowedTypes",
+        "allowedVersions",
+        "amountRequired",
+        "available",
+        "countryRequired",
+        "currencyRequired",
+        "dependentLocalityRequired",
+        "disallowedDomains",
+        "disallowedTypes",
+        "expiryInFuture",
+        "expiryRequired",
+        "expiryWithinReach",
+        "from",
+        "interval",
+        "kind.address",
+        "kind.boolean",
+        "kind.collection",
+        "kind.credit-card",
+        "kind.date",
+        "kind.date-time",
+        "kind.duration",
+        "kind.email-address",
+        "kind.enum",
+        "kind.file",
+        "kind.money",
+        "kind.name",
+        "kind.number",
+        "kind.password",
+        "kind.phone-number",
+        "kind.slot",
+        "kind.text",
+        "kind.time",
+        "kind.uri",
+        "kind.uuid",
+        "knownSubdivision",
+        "localityRequired",
+        "maxAmount",
+        "maxCount",
+        "maxLength",
+        "maxPrecision",
+        "maxSize",
+        "maxValue",
+        "minAmount",
+        "minCount",
+        "minDigits",
+        "minLength",
+        "minLowercaseChars",
+        "minSize",
+        "minStrength",
+        "minSymbols",
+        "minUppercaseChars",
+        "minValue",
+        "nameRequired",
+        "numberChecksum",
+        "numberFormat",
+        "numberRequired",
+        "numberType",
+        "part.amount",
+        "part.country",
+        "part.currency",
+        "part.dependent_locality",
+        "part.expiry",
+        "part.locality",
+        "part.name",
+        "part.number",
+        "part.postal_code",
+        "part.security_code",
+        "part.size",
+        "part.street",
+        "part.subdivision",
+        "part.type",
+        "pattern",
+        "postalCodeFormat",
+        "postalCodeRequired",
+        "precision",
+        "scale",
+        "securityCodeFormat",
+        "securityCodeRequired",
+        "shape.interrupted",
+        "shape.missing",
+        "shape.oversized",
+        "shape.unreadable",
+        "step",
+        "streetLineLimit",
+        "streetRequired",
+        "streetVisitable",
+        "subdivisionRequired",
+        "through",
+        "unique",
+        "until"
       ]
     }
   }

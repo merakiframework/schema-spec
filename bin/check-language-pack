@@ -1,0 +1,84 @@
+#!/usr/bin/env php
+<?php
+declare(strict_types=1);
+
+/**
+ * Checks a language pack against the message vocabulary.
+ *
+ * A pack is data with no PHP in it, so this is what stands in for a compiler. It is meant to run in
+ * the pack's own CI, with nothing but this package installed:
+ *
+ *     composer require --dev meraki/schema-spec
+ *     vendor/bin/check-language-pack . --strict
+ *
+ * It loads its few classes itself rather than looking for an autoloader, so it runs the same from
+ * vendor/bin, from a clone of this repository, or copied anywhere beside language-pack-v1.json.
+ */
+
+use Meraki\SchemaSpec\PackChecker;
+use Meraki\SchemaSpec\Vocabulary;
+
+foreach (['MessageFamily', 'Vocabulary', 'UnreadableResource', 'Resource', 'PackChecker'] as $class) {
+	require_once dirname(__DIR__) . "/src/{$class}.php";
+}
+
+$arguments = array_slice($_SERVER['argv'], 1);
+
+if (array_intersect($arguments, ['-h', '--help']) !== []) {
+	echo <<<TXT
+	check-language-pack — check a meraki/schema language pack against language-pack-v1.json
+
+	  check-language-pack [<dir>] [--strict]
+
+	Lists everything wrong with the pack in <dir> (the current directory if none is given) and
+	exits 1 if there is anything. Then says what each locale has no wording for; --strict
+	refuses an incomplete pack as well.
+
+	A pack is a directory of .mfr files named for the locale they hold — en.mfr, en_AU.mfr — with
+	no PHP in it. See the README of meraki/schema-spec.
+
+	TXT;
+
+	exit(0);
+}
+
+$strict = in_array('--strict', $arguments, true);
+$directories = array_values(array_filter($arguments, static fn(string $argument): bool => !str_starts_with($argument, '-')));
+$directory = $directories[0] ?? '.';
+
+$checker = new PackChecker(Vocabulary::bundled());
+$problems = $checker->check($directory);
+
+foreach ($problems as $problem) {
+	fwrite(STDERR, '  ' . $problem . "\n");
+}
+
+if ($problems !== []) {
+	fwrite(STDERR, sprintf("\n%d problem(s) in \"%s\".\n", count($problems), $directory));
+
+	exit(1);
+}
+
+printf("%s is a valid language pack.\n", $directory);
+
+$missing = $checker->missing($directory);
+
+if ($missing === []) {
+	echo "Every locale has wording for every failure the format describes.\n";
+
+	exit(0);
+}
+
+foreach ($missing as $locale => $keys) {
+	printf("  %s says nothing for %d of them: %s\n", $locale, count($keys), implode(', ', $keys));
+}
+
+echo "\nA pack does not have to be complete — a key with no wording simply produces no message.\n";
+
+if ($strict) {
+	fwrite(STDERR, "Refusing because --strict was given.\n");
+
+	exit(1);
+}
+
+exit(0);

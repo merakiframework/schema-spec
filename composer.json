@@ -1,15 +1,40 @@
 {
     "name": "meraki/schema-spec",
-    "description": "The JSON document formats of meraki/schema — definitions, resolutions and the message vocabulary language packs are written against — defined as JSON Schema and shared by every implementation.",
+    "description": "The document formats of meraki/schema — definitions, resolutions and language packs — defined as JSON Schema and shared by every implementation, with a checker a language pack runs in its own CI.",
     "type": "library",
     "keywords": [
         "schema",
         "json-schema",
         "forms",
-        "specification"
+        "specification",
+        "i18n",
+        "messageformat"
     ],
     "homepage": "https://github.com/merakiframework/schema-spec",
     "license": "MIT",
+    "require": {
+        "php": ">=8.2"
+    },
+    "require-dev": {
+        "opis/json-schema": "^2.6",
+        "phpunit/phpunit": "^11.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "Meraki\\SchemaSpec\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Meraki\\SchemaSpec\\Tests\\": "tests/"
+        }
+    },
+    "bin": [
+        "bin/check-language-pack"
+    ],
+    "scripts": {
+        "test": "phpunit"
+    },
     "support": {
         "issues": "https://github.com/merakiframework/schema-spec/issues",
         "source": "https://github.com/merakiframework/schema-spec"
