@@ -82,10 +82,11 @@
         "skipped",
         "missing",
         "unreadable",
+        "incomplete",
         "oversized",
         "interrupted"
       ],
-      "description": "Whether the value could be read as the field's kind of thing at all \u2014 the gate the constraints sit behind. 'missing': nothing arrived for a field that required something. 'unreadable': something arrived that could not be read. 'oversized': something was sent that was too large to be received, so none of it arrived. 'interrupted': something started to arrive and stopped partway, such as an upload cut off. 'skipped': nothing arrived and that was acceptable. The last two are known only to whatever read the request, and fail a field whether or not it is optional, because something was sent; 'given' is then null."
+      "description": "Whether the value could be read as the field's kind of thing at all \u2014 the gate the constraints sit behind. 'missing': nothing arrived for a field that required something. 'unreadable': something arrived that could not be read. 'incomplete': a value made of parts arrived without a part it cannot be without \u2014 money without an amount, a card without a number \u2014 so there is no value yet; 'missingParts' names them. 'oversized': something was sent that was too large to be received, so none of it arrived. 'interrupted': something started to arrive and stopped partway, such as an upload cut off. 'skipped': nothing arrived and that was acceptable. The last two are known only to whatever read the request, and fail a field whether or not it is optional, because something was sent; 'given' is then null. 'incomplete' fails a field whether or not it is optional too: something was sent, and half of a value is not one."
     },
     "source": {
       "enum": [
@@ -184,7 +185,7 @@
     },
     "entry": {
       "type": "object",
-      "description": "One field's outcome. A collection's entry adds its rows under 'items', a password's the tier its secret reached under 'strength', and a field whose value has parts how present each part was under 'parts'; no other field's adds any of them.",
+      "description": "One field's outcome. A collection's entry adds its rows under 'items', a password's the tier its secret reached under 'strength', and a field whose value has parts how present each part was under 'parts'; no other field's adds any of them. An entry whose shape is 'incomplete' adds the parts that did not arrive under 'missingParts'.",
       "required": [
         "field",
         "given",
@@ -212,6 +213,16 @@
         },
         "shape": {
           "$ref": "#/$defs/shape"
+        },
+        "missingParts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "The parts the value cannot be without that did not arrive, by the name input arrives under, in the order the value declares them: ['amount']. Present exactly when the shape is 'incomplete'. A form marks each one; a part that arrived and could not be read is not missing, and makes the shape 'unreadable' instead."
         },
         "constraints": {
           "type": "array",
@@ -329,6 +340,30 @@
             "not": {
               "required": [
                 "parts"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "shape": {
+                "const": "incomplete"
+              }
+            },
+            "required": [
+              "shape"
+            ]
+          },
+          "then": {
+            "required": [
+              "missingParts"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "missingParts"
               ]
             }
           }

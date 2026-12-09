@@ -115,6 +115,11 @@ already worked out by an implementation that can validate:
   each part's name with `required`, `optional` or `ignored` on this request. A form leaves out an
   ignored part (it was discarded if sent) and marks a required one. A part is `null` while it
   depends on a country nobody has chosen yet, and is drawn if any allowed country uses it.
+- **Half a value is not a value.** Money without an amount, a card without a number: the shape is
+  `incomplete`, every constraint is skipped, and `missingParts` names each part that did not
+  arrive — `["amount"]` — for a form to mark, with its sentence under `messages.parts`. It fails
+  an optional field too, because something was sent. A part that arrived and could not be read is
+  not missing: the shape is `unreadable`, as for any value that cannot be read.
 - **The definition is named, not repeated.** `fingerprint` is `sha256:` and the hex SHA-256 of the
   definition document in [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785) canonical form (keys
   sorted by UTF-16 code units, no whitespace, numbers as ECMAScript writes them). A UI that stored
