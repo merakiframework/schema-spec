@@ -170,9 +170,55 @@ address.postal_code.postalCodeFormat = That is not a postcode we recognise.
   separators.
 - **Half a value is worded part by part.** There is no `shape.incomplete`: each part an incomplete
   value arrived without has its own check, such as `amountRequired`.
+- **The part of MessageFormat 2 every implementation renders, and no more.** Text; the escapes
+  `\\`, `\{`, `\}` and `\|`; quoted literals such as `{|, |}`, which keep whitespace a line would
+  otherwise lose; and the placeholders the key may name, as `{$bound}`. No functions
+  (`{$bound :number}`), selection (`.match`), declarations or markup: a pack that used them would
+  render in one implementation and not another.
+- **Complete is defined too.** `#/$defs/completePack` requires a sentence for every failure: each
+  `shape.{problem}`, each check at its generic rung, and a `kind.*` and `part.*` word for every
+  kind and part a sentence can name. A variant is complete with its base laid under it, so en_AU
+  is complete when en is. The specific rungs and the `list.*` and `bound.*` words are never
+  required; an implementation has defaults for the last two.
 
-The file is JSON Schema for a pack's entries read as an object of key to message, so any JSON
-Schema validator checks a pack's keys once its `key = message` lines are read into one.
+Every rule above is in the file. A pack's entries, read as an object of key to message, validate
+against it: `propertyNames` holds a key to the list, and `patternProperties` holds each message to
+its family's text — `wordText`, `shapeText` or `violationText`, whose patterns name exactly the
+variables the family supplies.
+
+### Checking a pack
+
+A pack is a directory of `.mfr` files named for the locale they hold — `en.mfr`, `en_AU.mfr` —
+with no code in it, so its CI checks it with this package and nothing else:
+
+```
+composer require --dev meraki/schema-spec
+vendor/bin/check-language-pack . --strict
+```
+
+```
+  en.mfr: "Password.minLength" is not a key language-pack-v1.json lists.
+  en.mfr: "shape.missing" uses $bound, which nothing supplies here. Available: $field, $kind.
+
+2 problem(s) in ".".
+```
+
+It exits 1 when anything is wrong, and otherwise says what each locale has no wording for;
+`--strict` fails an incomplete pack too. It needs PHP 8.2 and loads its own classes, so it runs
+from `vendor/bin` without an autoloader. Its verdict on every entry is the JSON Schema's, and its
+tests hold it to the verdicts of an independent validator.
+
+What it checks that a schema cannot see is the files themselves:
+
+- **Lines.** Each is blank, a `#` comment, a `@name = value` or a `key = message`, split at the
+  first `=` and trimmed. A key is written once per file.
+- **The locale.** Every file says `@locale`, and says the locale it is named for (`en-AU`, `en_au`
+  and `en_AU` are one).
+- **Variants.** `fr_CA.mfr` varies from `fr.mfr`, which must be there.
+
+From another language, read each file into an object of key to message, and validate it against
+`language-pack-v1.json` — and against `#/$defs/completePack` with its base's entries laid under it
+— with any 2020-12 validator.
 
 ## Versions
 
