@@ -74,6 +74,14 @@ final class Vocabulary
 		return $definition === null ? [] : $this->list($definition);
 	}
 
+	/** @return ?list<string> the variables a message under this key may name; null for a key the vocabulary does not list */
+	public function variablesOf(string $key): ?array
+	{
+		$family = $this->familyOf($key);
+
+		return $family === null ? null : $this->variablesFor($family);
+	}
+
 	/** Whether a message is one this family may hold: the JSON Schema's own verdict. */
 	public function allows(MessageFamily $family, string $message): bool
 	{

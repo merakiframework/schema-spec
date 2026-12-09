@@ -520,7 +520,7 @@
       ]
     },
     "completePack": {
-      "description": "A pack with something to say for every failure: every shape problem, every check at its generic rung, and a name for every kind and part. A locale's variant counts with its base laid under it, so en_AU is complete when en is. The more specific rungs, and the list and bound words, which an implementation has defaults for, are never required.",
+      "description": "A pack with something to say for every failure, and every word a sentence is built from: every shape problem, every check at its generic rung, a name for every kind and part, a list's separators, and the words for yes and no. A locale's variant counts with its base laid under it, so en_AU is complete when en is. Only the more specific rungs are never required: the generic rung already says something, and a specific one is how a pack says something better.",
       "allOf": [
         {
           "$ref": "#"
@@ -537,6 +537,8 @@
         "allowedVersions",
         "amountRequired",
         "available",
+        "bound.false",
+        "bound.true",
         "countryRequired",
         "currencyRequired",
         "dependentLocalityRequired",
@@ -568,6 +570,8 @@
         "kind.uri",
         "kind.uuid",
         "knownSubdivision",
+        "list.lastSeparator",
+        "list.separator",
         "localityRequired",
         "maxAmount",
         "maxCount",

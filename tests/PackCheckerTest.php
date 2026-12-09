@@ -113,6 +113,71 @@ final class PackCheckerTest extends TestCase
 	}
 
 	#[Test]
+	public function every_line_that_is_not_an_entry_is_named_in_one_run(): void
+	{
+		$problems = $this->check("@locale = en\nfirst stray line\nminLength = a\nminLength = b\nsecond stray line");
+
+		$this->assertCount(3, $problems);
+		$this->assertStringEndsWith('en.mfr:2: "first stray line" is not a comment, a "@name = value" or a "key = message".', $problems[0]);
+		$this->assertStringEndsWith('en.mfr:4: "minLength" is already defined in this file.', $problems[1]);
+		$this->assertStringEndsWith('en.mfr:5: "second stray line" is not a comment, a "@name = value" or a "key = message".', $problems[2]);
+	}
+
+	/**
+	 * A stray line says nothing about the entries around it, so they are checked in the same run
+	 * rather than after the line is fixed.
+	 */
+	#[Test]
+	public function the_entries_a_file_could_read_are_checked_too(): void
+	{
+		$this->assertSame(
+			[
+				'en.mfr: "maxLength" uses $maximum, which nothing supplies here. Available: $field, $kind, $part, $bound.',
+				'en.mfr:2: "a stray line" is not a comment, a "@name = value" or a "key = message".',
+			],
+			$this->check("@locale = en\na stray line\nmaxLength = {\$maximum}"),
+		);
+
+		$this->assertSame(
+			[
+				'en.mfr: "maxLength" uses $maximum, which nothing supplies here. Available: $field, $kind, $part, $bound.',
+				'en.mfr: has no "@locale". Every resource must say what language it is in.',
+			],
+			$this->check('maxLength = {$maximum}'),
+		);
+	}
+
+	#[Test]
+	public function a_resource_that_cannot_be_read_lists_everything_wrong_with_it(): void
+	{
+		try {
+			Resource::parse("first stray line\nminLength = a\nminLength = b", 'en.mfr');
+			$this->fail('A resource with stray lines and no @locale was read.');
+		} catch (UnreadableResource $unreadable) {
+			$this->assertSame(
+				[
+					'en.mfr:1: "first stray line" is not a comment, a "@name = value" or a "key = message".',
+					'en.mfr:3: "minLength" is already defined in this file.',
+					'en.mfr: has no "@locale". Every resource must say what language it is in.',
+				],
+				$unreadable->problems,
+			);
+			$this->assertSame(implode("\n", $unreadable->problems), $unreadable->getMessage());
+		}
+	}
+
+	#[Test]
+	public function reading_a_resource_keeps_what_it_could_read_beside_what_is_wrong(): void
+	{
+		$reading = Resource::read("@locale = en\nminLength = a\nnot an entry\nkind.text = text", 'en.mfr');
+
+		$this->assertSame('en', $reading->locale);
+		$this->assertSame(['minLength' => 'a', 'kind.text' => 'text'], $reading->entries);
+		$this->assertSame(['en.mfr:3: "not an entry" is not a comment, a "@name = value" or a "key = message".'], $reading->problems);
+		$this->assertNull(Resource::read('minLength = a', 'en.mfr')->locale);
+	}
+
+	#[Test]
 	public function a_key_written_twice_is_refused(): void
 	{
 		$problems = $this->check("@locale = en\nminLength = a\nminLength = b");
@@ -180,8 +245,14 @@ final class PackCheckerTest extends TestCase
 		$this->assertSame(['en' => ['minLength']], $missing, 'en_AU inherits everything else from en, and adds the one en lacks');
 	}
 
+	/**
+	 * Every word a sentence can be built from is the pack's to choose — a list's separators and
+	 * the words for yes and no included — so a complete pack never leaves an implementation to
+	 * guess them. Only the more specific rungs are optional, because the generic one already says
+	 * something.
+	 */
 	#[Test]
-	public function the_specific_rungs_and_the_words_with_defaults_are_never_required(): void
+	public function a_complete_pack_has_every_word_and_every_generic_rung(): void
 	{
 		$required = Vocabulary::bundled()->requiredKeys();
 
@@ -189,8 +260,11 @@ final class PackCheckerTest extends TestCase
 		$this->assertContains('kind.credit-card', $required);
 		$this->assertContains('part.postal_code', $required);
 		$this->assertContains('shape.interrupted', $required);
+		$this->assertContains('list.separator', $required);
+		$this->assertContains('list.lastSeparator', $required);
+		$this->assertContains('bound.true', $required);
+		$this->assertContains('bound.false', $required);
 		$this->assertNotContains('password.minLength', $required);
-		$this->assertNotContains('list.separator', $required);
-		$this->assertNotContains('bound.true', $required);
+		$this->assertNotContains('money.shape.unreadable', $required);
 	}
 }

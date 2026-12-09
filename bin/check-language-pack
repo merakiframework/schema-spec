@@ -18,7 +18,7 @@ declare(strict_types=1);
 use Meraki\SchemaSpec\PackChecker;
 use Meraki\SchemaSpec\Vocabulary;
 
-foreach (['MessageFamily', 'Vocabulary', 'UnreadableResource', 'Resource', 'PackChecker'] as $class) {
+foreach (['MessageFamily', 'Vocabulary', 'UnreadableResource', 'ResourceReading', 'Resource', 'PackChecker'] as $class) {
 	require_once dirname(__DIR__) . "/src/{$class}.php";
 }
 
@@ -34,6 +34,10 @@ if (array_intersect($arguments, ['-h', '--help']) !== []) {
 	exits 1 if there is anything. Then says what each locale has no wording for; --strict
 	refuses an incomplete pack as well.
 
+	  check-language-pack --keys
+
+	Lists every key a pack may define, and the variables a message under each may name.
+
 	A pack is a directory of .mfr files named for the locale they hold — en.mfr, en_AU.mfr — with
 	no PHP in it. See the README of meraki/schema-spec.
 
@@ -42,11 +46,25 @@ if (array_intersect($arguments, ['-h', '--help']) !== []) {
 	exit(0);
 }
 
+$vocabulary = Vocabulary::bundled();
+
+if (in_array('--keys', $arguments, true)) {
+	$width = max(array_map(strlen(...), $vocabulary->keys())) + 2;
+
+	foreach ($vocabulary->keys() as $key) {
+		$variables = $vocabulary->variablesOf($key) ?? [];
+
+		echo rtrim(str_pad($key, $width) . ($variables === [] ? '' : '$' . implode(' $', $variables))), "\n";
+	}
+
+	exit(0);
+}
+
 $strict = in_array('--strict', $arguments, true);
 $directories = array_values(array_filter($arguments, static fn(string $argument): bool => !str_starts_with($argument, '-')));
 $directory = $directories[0] ?? '.';
 
-$checker = new PackChecker(Vocabulary::bundled());
+$checker = new PackChecker($vocabulary);
 $problems = $checker->check($directory);
 
 foreach ($problems as $problem) {
